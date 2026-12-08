@@ -19,3 +19,13 @@ GPU access, runtime library compatibility, and inference still need verification
 Ollama was unavailable on the session's PATH. The virtual environment has packaging tools. Faster-Whisper, Gradio, and Pytest can be introduced with their milestones. Verify the selected Python, CUDA, and cuDNN combination ahead of GPU inference. [Faster-Whisper GPU requirements](https://github.com/SYSTRAN/faster-whisper#gpu)
 
 The external drive mount path and permanent storage configuration remain pending.
+
+## Video processing proof of concept
+
+The GitHub foundation is published. The proof of concept runs on CPU and has configurable local storage, FFprobe metadata extraction, evenly spaced clip selection, and a shared FFmpeg renderer behind CLI and Gradio entry points.
+
+- Four automated tests passed on Python 3.12.3 and FFmpeg 6.1.1. Both layouts produced decodable 1080 × 1920 MP4s with H.264 and AAC from a generated audiovisual fixture.
+- The CLI generated three center-cropped clips and Gradio generated three padded clips from the roughly 40-minute WikiTalks Podcast Episode 1. FFprobe measured each output within 0.1 s of the requested 10 s. The published source has no audio stream. The source is by IB COMPUTING and Wikimedians of Kerala User Group under CC BY-SA 4.0. [Source and license](https://commons.wikimedia.org/wiki/File:WikiTalks_Podcast_Episode_1.webm)
+- A headless Chromium test uploaded a real 4-minute WikiCon interview through Gradio, generated two clips, and played a preview. FFprobe and FFmpeg decoding verified two padded 8-second clips with H.264, AAC, and 1080 × 1920 resolution. The interview is by .js and Flo Sorg (WikiTV) under CC BY-SA 3.0. [Source and license](https://commons.wikimedia.org/wiki/File:WikiCon_-_WikiTV-Interview_-_Rebecca_Cotton_WMDE.webm)
+
+Test media and exports are local and ignored by Git. External storage and GPU inference remain separate milestones.

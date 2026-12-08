@@ -15,6 +15,12 @@ Start with a modular Python monolith. Shared components can run in one local app
 
 Create modules as milestones need them. Add a root entry point, dependency manifest, and configuration example when they have concrete callers or settings.
 
+## Video processing proof of concept
+
+`main.py` and `app/ui.py` call the shared job in `core/pipeline.py`. The job reads source metadata and tracks via FFprobe, uses the podcast engine for timestamp selection, and passes each range to the FFmpeg renderer. The renderer produces square-pixel H.264 video in a 1080 × 1920 MP4 and transcodes the selected source audio track to AAC when present.
+
+Each job renders into its own temporary directory. Finished clips are staged on the destination filesystem, then published together under a unique export directory. This prevents an ordinary failed render from exposing a partial export batch and supports separate temporary and export drives.
+
 ## Media and inference
 
 Use source-relative timestamps across transcription, selection, and extraction. Validate ranges against source duration and translate subtitle cues to clip-relative time during rendering. FFprobe verifies input metadata and output streams and duration.
