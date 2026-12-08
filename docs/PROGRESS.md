@@ -28,10 +28,22 @@ The GitHub foundation is published. The proof of concept runs on CPU and has con
 - The CLI generated three center-cropped clips and Gradio generated three padded clips from the roughly 40-minute WikiTalks Podcast Episode 1. FFprobe measured each output within 0.1 s of the requested 10 s. The published source has no audio stream. The source is by IB COMPUTING and Wikimedians of Kerala User Group under CC BY-SA 4.0. [Source and license](https://commons.wikimedia.org/wiki/File:WikiTalks_Podcast_Episode_1.webm)
 - A headless Chromium test uploaded a real 4-minute WikiCon interview through Gradio, generated two clips, and played a preview. FFprobe and FFmpeg decoding verified two padded 8-second clips with H.264, AAC, and 1080 × 1920 resolution. The interview is by .js and Flo Sorg (WikiTV) under CC BY-SA 3.0. [Source and license](https://commons.wikimedia.org/wiki/File:WikiCon_-_WikiTV-Interview_-_Rebecca_Cotton_WMDE.webm)
 
-Test media and exports are local and ignored by Git. External storage and GPU inference remain separate milestones.
+Test media and exports stay outside version control.
 
 ## External storage validation
 
 Tested a user-supplied 305.6-second H.264/AAC podcast on a Windows drive mounted in WSL. The CLI exported three centre-cropped clips and Gradio exported three padded clips from the configured input directory. All six decoded successfully and FFprobe confirmed 1080 × 1920 H.264 video, AAC audio, and durations within 0.1 seconds of 30 seconds. The source checksum remained unchanged and render scratch directories were cleaned.
 
 Gradio's cache copy failed to set timestamps on the Windows-mounted drive. Using a Linux-native preview cache fixed the request, and the downloaded previews matched the external exports byte for byte. Drive-specific paths are stored in the ignored local profile.
+
+## Session closeout
+
+The user manually inspected the clips and confirmed that video generation works. The chosen moments were not engaging. Selection spreads fixed-length clips across the timeline without interpreting the conversation. The CPU render path and both layouts are validated, including audio preservation on the user-supplied podcast. Test evidence covers a roughly 40-minute video and a 5-minute audiovisual sample. Multi-hour performance and GPU inference remain unverified.
+
+- Re-ran the four automated tests and checked the installed Python dependencies. All passed. The suite covers selection, invalid requests, both export layouts, decoding, and cleanup after a failed render.
+- Verified that representative original videos, generated clips, scratch and cache files, credentials, the virtual environment, and the machine-specific profile are ignored. The tracked file list contains project sources, docs, and configuration.
+- Recorded the WSL mount and Gradio startup procedure in the README. Keep the preview cache on Linux and review the extra padded export batch and any leftover cache files manually.
+
+### Next session
+
+Start v0.2 with timestamped transcription. Use a short excerpt from the test podcast to verify Faster-Whisper and CTranslate2 compatibility in a GPU-enabled WSL terminal. Establish a CPU baseline and compare transcript accuracy and timestamp alignment. Once the transcript is reliable, use it for subtitle timing and as input to later content-based clip selection.

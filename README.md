@@ -33,16 +33,40 @@ Defaults are relative to the working directory. Export and temporary directories
 
 ### External storage on WSL
 
-Create an ignored `.env.local` with the paths for your drive. Replace the sample paths below with the directories you want to use.
+Connect the drive and confirm that Windows assigns it the letter E:. In the **Ubuntu WSL terminal**, check whether it is mounted. If the check reports no mount, run the two mount commands and check again.
 
 ```bash
-export AI_CLIPPER_INPUT_DIR='/mnt/<drive>/media/input'
-export AI_CLIPPER_OUTPUT_DIR='/mnt/<drive>/media/output'
-export AI_CLIPPER_TEMP_DIR='/mnt/<drive>/media/temp'
+findmnt --mountpoint /mnt/e
+sudo mkdir -p /mnt/e
+sudo mount -t drvfs E: /mnt/e
+findmnt --mountpoint /mnt/e
+```
+
+[Microsoft WSL drive mounting guide](https://learn.microsoft.com/windows/wsl/wsl2-mount-disk#differences-between-mounting-an-external-drive-with-windows-formatting-versus-linux-formatting)
+
+Keep actual machine paths in the ignored `.env.local` file. Use the existing profile, or create one with paths for your drive.
+
+```bash
+export AI_CLIPPER_INPUT_DIR='/mnt/e/media/input'
+export AI_CLIPPER_OUTPUT_DIR='/mnt/e/media/output'
+export AI_CLIPPER_TEMP_DIR='/mnt/e/media/temp'
 export GRADIO_TEMP_DIR="$PWD/tmp/gradio"
 ```
 
-Run `source .env.local` in the Ubuntu project terminal before starting either the CLI or Gradio. Re-run it in each new terminal. In Gradio, enter a filename from the input directory in the local path field to read directly from the drive. The output and temporary directories must be writable. Keep the optional `GRADIO_TEMP_DIR` on the Linux filesystem when the Windows-mounted drive does not support Gradio's cache metadata operations.
+From the project root in the Ubuntu WSL terminal, start Gradio. Re-source the profile in each new terminal.
+
+```bash
+source .env.local
+.venv/bin/python -m app.ui
+```
+
+Open [the local app](http://127.0.0.1:7860). Enter a filename from the configured input directory in the local path field to read directly from the drive. The output and render temporary directories must be writable.
+
+#### Preview cache and cleanup
+
+Gradio copies previews into its cache and preserves file timestamps. The tested Windows-mounted drive rejected that timestamp operation, so the profile puts `GRADIO_TEMP_DIR` on the native Linux filesystem. Input, exports, and FFmpeg scratch can stay on E:.
+
+Render scratch is removed on ordinary completion or failure. After a forced shutdown, check for abandoned `ai-clipper-*` scratch and `.ai-clipper-*` staging directories with the app stopped. Gradio cleans eligible cache entries while it runs, but old cache files may remain after interrupted runs. Export batches remain until manually reviewed and removed. This includes the extra padded batch produced before the cache workaround. Keep original input videos intact.
 
 ## Tests
 

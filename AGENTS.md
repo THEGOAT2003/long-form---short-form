@@ -14,3 +14,13 @@
 - After each milestone, report what changed, which files changed, checks and results, blockers or technical decisions, the next step, and whether user action is required.
 - Continue through authorized work without waiting for routine decisions. If user intervention is required, provide the exact commands and terminal to use.
 - Run the workflow through its normal entry points before recording a checkpoint. Keep significant changes on feature branches and use focused commits with descriptive messages.
+
+## End-of-session routine
+
+When the user indicates the development session is ending:
+
+1. Run automated tests and record the results and any checks that could not run.
+2. Update the relevant project documentation and `docs/PROGRESS.md` with achievements, technical decisions, limitations, run and storage notes, cleanup considerations, and a concrete next-session starting point.
+3. Review the Git status, staged changes, and ignore rules for credentials, machine-specific paths, source media, exports, and temporary files.
+4. Commit outstanding session changes with a descriptive message. Push the current branch when authorized, then verify the remote commit matches the local commit and the working tree is clean. Follow existing approval rules for pushes and destructive actions.
+5. Summarize progress, tests, Git status, limitations, and the next milestone. Provide exact user-side steps for any blocked verification or authentication.
