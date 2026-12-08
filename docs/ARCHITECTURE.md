@@ -1,0 +1,26 @@
+# Architecture
+
+Start with a modular Python monolith. Shared components can run in one local application while podcast-specific selection stays independent of media handling and rendering.
+
+| Proposed module | Responsibility |
+| --- | --- |
+| `app/` | Gradio import, clip settings, preview, export, and feedback |
+| `core/` | Pipeline coordination, configuration, and shared schemas |
+| `engines/podcast/` | Podcast candidate generation, scoring, and selection |
+| `analyzers/` | Shared audio and timestamped transcription via Faster-Whisper |
+| `editing/` | FFmpeg extraction, layouts, rendering, and subtitles |
+| `storage/` | Configurable paths, temporary artifacts, and SQLite persistence when needed |
+| `intelligence/` | Future reference datasets and ranking experiments |
+| `tests/` | Pytest coverage of behavior and media outputs |
+
+Create modules as milestones need them. Add a root entry point, dependency manifest, and configuration example when they have concrete callers or settings.
+
+## Media and inference
+
+Use source-relative timestamps across transcription, selection, and extraction. Validate ranges against source duration and translate subtitle cues to clip-relative time during rendering. FFprobe verifies input metadata and output streams and duration.
+
+Use Faster-Whisper for transcription and Ollama for local language inference. CTranslate2 is the inference runtime behind Faster-Whisper. Verify Python 3.12 support and the chosen release's CUDA and cuDNN requirements before installing. Schedule GPU stages sequentially by default to fit the initial 8 GB VRAM target and measure peak memory before running them concurrently. [Faster-Whisper GPU requirements](https://github.com/SYSTRAN/faster-whisper#gpu)
+
+## Storage
+
+Keep code and Python dependencies on the native WSL filesystem. Make source, work, export, dataset, and model locations configurable when introduced. Plan to place large assets on the external HDD once its mount path is confirmed. Use application-owned temporary directories, clean up only artifacts owned by the application, and retain source files regardless of job outcome. Keep private databases, generated output, credentials, and model weights outside version control.
