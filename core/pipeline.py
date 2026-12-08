@@ -1,0 +1,44 @@
+"""Coordinate one local video-to-clips job."""
+
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from core.config import Storage
+from editing.media import LAYOUTS, probe_video, render_clip
+from engines.podcast.selection import evenly_spaced_starts
+
+
+def generate_clips(
+    source: Path, storage: Storage, duration: float, count: int, layout: str,
+) -> list[Path]:
+    if layout not in LAYOUTS:
+        raise ValueError(f"Unknown layout: {layout}")
+    source = storage.resolve_source(source)
+    if not source.is_file():
+        raise ValueError(f"Video file does not exist: {source}")
+
+    metadata = probe_video(source)
+    starts = evenly_spaced_starts(metadata.duration, duration, count)
+    output_dir = storage.output_dir.resolve()
+    temp_dir = storage.temp_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    job = output_dir / f"clips-{uuid4().hex}"
+    names = [f"clip-{index:03d}.mp4" for index in range(1, count + 1)]
+
+    with TemporaryDirectory(prefix="ai-clipper-", dir=temp_dir) as work:
+        for start, name in zip(starts, names, strict=True):
+            render_clip(source, Path(work) / name, metadata, start, duration, layout)
+
+        # Stage on the destination filesystem so publishing the batch is atomic
+        # even when temporary storage and exports use different drives.
+        with TemporaryDirectory(prefix=".ai-clipper-", dir=output_dir) as staging:
+            batch = Path(staging) / "batch"
+            batch.mkdir()
+            for name in names:
+                shutil.move(Path(work) / name, batch / name)
+            batch.rename(job)
+
+    return [job / name for name in names]

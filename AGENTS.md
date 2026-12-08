@@ -8,3 +8,9 @@
 - Request approval before destructive operations, major architectural changes, significant system-wide installations, or a remote push. Confirm the external drive path before configuring permanent storage.
 - Never automatically delete source video. Keep credentials, private data, virtual environments, models, and generated media out of Git.
 - Explain important decisions and trade-offs briefly. Record which checks ran and any limitations.
+
+## Development workflow
+
+- After each milestone, report what changed, which files changed, checks and results, blockers or technical decisions, the next step, and whether user action is required.
+- Continue through authorized work without waiting for routine decisions. If user intervention is required, provide the exact commands and terminal to use.
+- Run the workflow through its normal entry points before recording a checkpoint. Keep significant changes on feature branches and use focused commits with descriptive messages.
