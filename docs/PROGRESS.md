@@ -29,3 +29,9 @@ The GitHub foundation is published. The proof of concept runs on CPU and has con
 - A headless Chromium test uploaded a real 4-minute WikiCon interview through Gradio, generated two clips, and played a preview. FFprobe and FFmpeg decoding verified two padded 8-second clips with H.264, AAC, and 1080 × 1920 resolution. The interview is by .js and Flo Sorg (WikiTV) under CC BY-SA 3.0. [Source and license](https://commons.wikimedia.org/wiki/File:WikiCon_-_WikiTV-Interview_-_Rebecca_Cotton_WMDE.webm)
 
 Test media and exports are local and ignored by Git. External storage and GPU inference remain separate milestones.
+
+## External storage validation
+
+Tested a user-supplied 305.6-second H.264/AAC podcast on a Windows drive mounted in WSL. The CLI exported three centre-cropped clips and Gradio exported three padded clips from the configured input directory. All six decoded successfully and FFprobe confirmed 1080 × 1920 H.264 video, AAC audio, and durations within 0.1 seconds of 30 seconds. The source checksum remained unchanged and render scratch directories were cleaned.
+
+Gradio's cache copy failed to set timestamps on the Windows-mounted drive. Using a Linux-native preview cache fixed the request, and the downloaded previews matched the external exports byte for byte. Drive-specific paths are stored in the ignored local profile.

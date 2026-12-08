@@ -31,6 +31,19 @@ Open [the local app](http://127.0.0.1:7860). Upload a video or enter a local pat
 
 Defaults are relative to the working directory. Export and temporary directories are created when needed. Use a dedicated export directory for Gradio, which serves previews on loopback. Render scratch files are cleaned at the end of each job. Gradio sweeps its upload and preview cache hourly for entries older than 24 hours while running. Exported clips remain on disk.
 
+### External storage on WSL
+
+Create an ignored `.env.local` with the paths for your drive. Replace the sample paths below with the directories you want to use.
+
+```bash
+export AI_CLIPPER_INPUT_DIR='/mnt/<drive>/media/input'
+export AI_CLIPPER_OUTPUT_DIR='/mnt/<drive>/media/output'
+export AI_CLIPPER_TEMP_DIR='/mnt/<drive>/media/temp'
+export GRADIO_TEMP_DIR="$PWD/tmp/gradio"
+```
+
+Run `source .env.local` in the Ubuntu project terminal before starting either the CLI or Gradio. Re-run it in each new terminal. In Gradio, enter a filename from the input directory in the local path field to read directly from the drive. The output and temporary directories must be writable. Keep the optional `GRADIO_TEMP_DIR` on the Linux filesystem when the Windows-mounted drive does not support Gradio's cache metadata operations.
+
 ## Tests
 
 ```bash

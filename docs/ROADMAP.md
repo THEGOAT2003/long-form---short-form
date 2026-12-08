@@ -14,4 +14,4 @@
 
 1. Foundation checkpoint published to GitHub.
 2. Run `nvidia-smi` in the normal Ubuntu WSL terminal and record the driver and GPU details. A reported CUDA UMD version describes driver capability. Runtime library compatibility and GPU inference require separate checks. [NVIDIA CUDA on WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/)
-3. Confirm the external drive mount path and access before configuring permanent storage. The proof of concept uses configurable local storage and CPU rendering.
+3. External input, export and render scratch directories were configured and validated on a mounted WSL drive. The proof of concept uses CPU rendering.
