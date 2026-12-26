@@ -72,3 +72,18 @@ Sequential fresh processes on the same English sample (01:00–01:45, 16 kHz mon
 VRAM includes other apps at 50 ms sampling. Initial diagnostic runs took 6.282 s CPU and 1.681 s GPU. Both detected English. SequenceMatcher aligned 144 normalized words (148 CPU, 147 GPU), 97.6% similarity after lowercasing and stripping non-alphanumeric characters. Median matched start difference was zero, 95th percentile 20 ms, maximum 360 ms. Seven FFmpeg silence ends (-35 dB, minimum 300 ms) were up to 503 ms from the nearest predicted onset. Pauses are approximate landmarks. No independent reference transcript or timed labels were available for absolute accuracy or word error rate.
 
 Stage 3 should handle the zero-duration word at excerpt time 13.10 s on both devices, check phrase boundaries against speech and validate a full episode sample. Keep GPU jobs sequential pending longer tests. Private audio, diagnostic transcripts, logs and samples remain under ignored tmp/stage2 for local review. Model files remain in ignored models/small. Preserve original media.
+
+## 2026-12-26 — v0.2 Stage 3
+
+The user reviewed the Large-v3-turbo 45-second draft against the excerpt and found the wording accurate. This supersedes the earlier plan for automatic timestamp repair. Keep raw tokens, probabilities and timestamps, including zero-length values. Revisit quality checks if the user observes inaccuracies. This review covers the excerpt only.
+
+Added shared audio extraction, local inference, structured transcripts and a standalone `main.py --transcribe` route. Default to turbo with automatic language and device selection. See README for the WSL library path and CLI invocation. No new dependencies. Nine unittest cases passed including the four rendering/selection regressions, selected audio track, missing audio, scratch cleanup, raw word preservation, missing weights and automatic versus explicit device handling. A real 45-second local video fixture with CUDA hidden and explicit English restarted on CPU Small INT8/FP32 and returned 13 segments.
+
+Two full CLI runs per model on the same podcast (305.54 s video stream, 305.62 s container) with automatic English detection and CUDA FP16. First wall times were 20.37 s Small and 16.20 s turbo. Sequential repeat without other tests running follows. Times include extraction, loading and JSON output. Device-wide VRAM sampled every 100 ms includes other applications.
+
+| Model | Wall time | Peak process RSS | VRAM start → peak | Segments |
+| --- | --- | --- | --- | --- |
+| Small | 22.18 s | 870 MiB | 1278 → 2572 MiB | 108 |
+| Large-v3-turbo | 12.56 s | 1872 MiB | 1311 → 3814 MiB | 53 |
+
+Verified original SHA-256 unchanged and parsed both JSON results. Private results and benchmark fixtures are under ignored tmp/stage3 for manual review. The CLI writes JSON to stdout and cleans up its own temporary WAV. No long-form performance claim. Next implement Stage 4 storage and reuse keyed by source, track, model and settings. Confirm any new permanent storage location first.

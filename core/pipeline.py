@@ -3,8 +3,12 @@
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Callable
 from uuid import uuid4
 
+from analyzers.audio import extract_audio
+from analyzers.transcription import transcribe_audio
+from core.transcript import Transcript
 from core.config import Storage
 from editing.media import LAYOUTS, probe_video, render_clip
 from engines.podcast.selection import evenly_spaced_starts
@@ -42,3 +46,28 @@ def generate_clips(
             batch.rename(job)
 
     return [job / name for name in names]
+
+
+def transcribe_video(source: Path, storage: Storage, *, model: str = "turbo",
+                     device: str = "auto", language: str | None = None,
+                     progress: Callable[[str], None] = lambda message: None) -> Transcript:
+    if model not in ("small", "turbo"):
+        raise ValueError(f"Unknown model: {model}")
+    source = storage.resolve_source(source)
+    if not source.is_file():
+        raise ValueError(f"Video file does not exist: {source}")
+    metadata = probe_video(source)
+    if metadata.audio_index is None:
+        raise ValueError("The source has no audio track to transcribe.")
+    storage.temp_dir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="ai-clipper-", dir=storage.temp_dir) as work:
+        audio = Path(work) / "speech.wav"
+        progress("Extracting audio")
+        extract_audio(source, metadata.audio_index, audio)
+        result = transcribe_audio(
+            audio, source=source.name, duration=metadata.duration,
+            audio_index=metadata.audio_index, model_dir=storage.model_dir / model,
+            language=language, device=device, progress=progress,
+        )
+        progress(f"Finished with {len(result.segments)} segments")
+        return result

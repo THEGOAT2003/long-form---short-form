@@ -30,3 +30,7 @@ Use Faster-Whisper for transcription and Ollama for local language inference. CT
 ## Storage
 
 Keep code and Python dependencies on the native WSL filesystem. Make source, work, export, dataset, and model locations configurable when introduced. Plan to place large assets on the external HDD once its mount path is confirmed. Use application-owned temporary directories, clean up only artifacts owned by the application, and retain source files regardless of job outcome. Keep private databases, generated output, credentials, and model weights outside version control.
+
+## Stage 3 implementation
+
+The transcription CLI calls `core.pipeline.transcribe_video` independently of podcast selection. FFprobe chooses the same audio track as rendering. `analyzers/audio.py` prepares a job-scoped WAV with FFmpeg using the source timeline. `analyzers/transcription.py` loads a local model on demand and fully consumes the segment iterator before returning a `core/transcript.py` result. Automatic fallback restarts recognition from the beginning so partial GPU results cannot be duplicated. CLI progress uses stderr and the JSON result uses stdout. Model tokens and times remain unchanged. Persistence and reuse belong to Stage 4.

@@ -111,3 +111,37 @@ export HF_HUB_OFFLINE=1
 ```
 
 For device-wide memory sampling run `nvidia-smi --query-gpu=memory.used --format=csv -lms 50` in another WSL terminal and stop with Ctrl+C. RTF is inference seconds divided by audio seconds. Peak RSS measures process RAM.
+
+## Transcribe a podcast (Stage 3)
+
+Install the optional transcription requirements from the benchmark section. The CLI uses local files only. Place the Small model in `models/small` or install the default Large-v3-turbo weights once in `models/turbo` using this WSL command.
+
+```bash
+(
+  set -e
+  mkdir -p models/turbo
+  for file in config.json preprocessor_config.json tokenizer.json vocabulary.json model.bin; do
+    curl -fL "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/$file" -o "models/turbo/$file"
+  done
+  echo 'e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da  models/turbo/model.bin' | sha256sum -c -
+)
+```
+
+From the project root in Ubuntu WSL, load your existing drive profile and the virtual environment's GPU libraries. Replace `episode.mp4` with an input filename or absolute path.
+
+```bash
+source .env.local
+nv="$PWD/.venv/lib/python3.12/site-packages/nvidia"
+export LD_LIBRARY_PATH="$nv/cuda_runtime/lib:$nv/cublas/lib:$nv/cudnn/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export HF_HUB_OFFLINE=1
+mkdir -p tmp
+.venv/bin/python main.py episode.mp4 --transcribe > tmp/episode.json
+```
+
+The shell replaces the redirected file on each run. Choose a fresh private destination and keep it separate from source media. Progress and fallback messages go to stderr. Standard output contains the JSON result with source name, video duration, stream index, model, actual device and precision, beam size, language, full text, segments and words. All times are source-relative seconds. Recognition output is preserved without timing repair. No speech can yield an empty segment list.
+
+- `--model small` selects the lighter model. Set `AI_CLIPPER_MODEL_DIR` or `--model-dir` to change the parent of the two model directories.
+- `--language en` specifies English. The default is automatic detection.
+- `--device auto` tries CUDA FP16 and retries on CPU INT8 after a CUDA runtime or library error. Use `--device cuda` to require GPU execution or `--device cpu` to skip CUDA.
+- Extraction uses a temporary 16 kHz mono WAV in the configured scratch directory. Allow about 115 MB per hour for this file. The job cleans it up on normal completion or exceptions.
+- Without `--transcribe`, the existing clip generator remains available. Transcription does not render clips or cache results.
