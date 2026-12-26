@@ -10,8 +10,8 @@
 | v0.5 | Vertical 9:16 layouts with full-frame, center crop, and configurable split-screen options | Verify output dimensions and review representative framing |
 | v1.0 | Podcast MVP with feedback, storage management, and robust error handling | Process a two-hour podcast and have a human reviewer assess five clips against the three-publishable-clips target |
 
-## Remaining Phase 1 work
+## Phase 1 verification
 
 1. Foundation checkpoint published to GitHub.
-2. Run `nvidia-smi` in the normal Ubuntu WSL terminal and record the driver and GPU details. A reported CUDA UMD version describes driver capability. Runtime library compatibility and GPU inference require separate checks. [NVIDIA CUDA on WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/)
+2. WSL detected the RTX 4070 Laptop GPU and driver 610.78 on 2026-12-26. Verify runtime compatibility and inference in v0.2 Stage 2.
 3. External input, export and render scratch directories were configured and validated on a mounted WSL drive. The proof of concept uses CPU rendering.

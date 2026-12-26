@@ -47,3 +47,13 @@ The user manually inspected the clips and confirmed that video generation works.
 ### Next session
 
 Start v0.2 with timestamped transcription. Use a short excerpt from the test podcast to verify Faster-Whisper and CTranslate2 compatibility in a GPU-enabled WSL terminal. Establish a CPU baseline and compare transcript accuracy and timestamp alignment. Once the transcript is reliable, use it for subtitle timing and as input to later content-based clip selection.
+
+## 2026-12-26 — v0.2 Stage 1
+
+Fast-forwarded GitHub main to the validated v0.1 commit `5dc71c7` and branched `feat/transcription-subtitles` from it. The original feature branch remains available. No application, dependency or test changes.
+
+- All four regression tests passed via `.venv/bin/python -B -m unittest discover -s tests -v`, including CLI renders in both layouts, decoding, source preservation and failure cleanup.
+- WSL 2, Python 3.12.3, Gradio 6.33.0 and FFmpeg/FFprobe 6.1.1. Pip reported no broken requirements. FFmpeg lists both subtitles and ASS filters.
+- Normal WSL reported an NVIDIA GeForce RTX 4070 Laptop GPU with 8,188 MiB and Windows driver 610.78. The sandbox blocks NVML and presents the external drive as read-only. Use normal WSL for hardware and mount checks.
+- E: was mounted read/write in WSL. The ignored profile's input, output, scratch and Linux preview cache directories passed permission checks. FFprobe read the 305.621-second H.264/AAC podcast. No external write test this session.
+- Stage 2 starts with Python wheel, driver, CUDA runtime, cuBLAS and cuDNN compatibility checks before installation. WSL exposes libcuda. Faster-Whisper and CTranslate2 are absent from the virtual environment. GPU inference remains unverified. Compare CPU and GPU transcription sequentially on the same short excerpt, recording timing, accuracy, timestamp alignment and peak VRAM.
