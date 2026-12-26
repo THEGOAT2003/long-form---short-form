@@ -1,5 +1,6 @@
 """Check caption generation without inference or private recordings."""
 
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -69,3 +70,11 @@ class SubtitleTests(unittest.TestCase):
 
     def test_long_name_scales_down_in_ass(self):
         self.assertIn(r"{\fs", to_ass([Cue(0, 100, "W" * 40)]))
+
+    def test_two_minute_offset_and_crossing_words(self):
+        track = recording(("First", 119.9, 120.3), ("Hello", 121.4, 122.2),
+                          ("World", 123.8, 124.6), ("Last", 128.2, 131))
+        track = replace(track, duration=140)
+        cues = generate_cues(track, 120, 10)
+        self.assertEqual([cue.start for cue in cues], [0, 140, 380, 820])
+        self.assertEqual(cues[-1].end, 1000)

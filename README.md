@@ -168,3 +168,15 @@ Use the same WSL profile and local model setup as transcription. For the 45 seco
 The command reuses the full-source transcript when available. It writes UTF-8 `captions.srt` and `captions.ass` together in a fresh batch in the configured export directory. Use these with the matching clip starting at zero. The full-recording cache SRT remains separate. No MP4 is generated in this mode.
 
 Use seconds for both arguments. Defaults are start 0 and duration 30. A range outside the recording or with no recognized speech produces an error. ASS targets 1080 × 1920 with bold white DejaVu Sans, a black outline and a lower-centred position. Install the project requirements and ensure DejaVu Sans Bold is available to Pillow and libass. SRT appearance depends on the player.
+
+## Export videos with subtitles (Stage 6)
+
+Use the transcription setup above and FFmpeg with the libass `ass` filter. In the Ubuntu WSL project shell run
+
+```bash
+.venv/bin/python main.py episode.mp4 --subtitles --count 3 --duration 30 --layout pad
+```
+
+The CLI transcribes or reuses the recording once for the batch. Each MP4 has permanent captions and an editable UTF-8 SRT with the same base name. A speech-free interval yields an empty SRT and no visible text. The command prints MP4 paths. Choose `--layout crop` for centre cropping or omit `--subtitles` for the original MP4-only workflow. The Gradio interface still generates plain clips.
+
+Editing the SRT cannot change pixels already encoded into the MP4. Disable automatic external subtitle loading in your player if text appears twice. Use `--captions` separately to export styled ASS and SRT for a specific interval.

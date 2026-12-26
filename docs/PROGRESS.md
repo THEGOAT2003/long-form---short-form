@@ -101,3 +101,11 @@ Stage 5 starts with clip-relative cue grouping and readability using the saved t
 Added paired clip-relative SRT and styled ASS export through --captions. Pinned the already installed Pillow 13.0.0 for DejaVu Sans Bold text measurement. Pip check and 25 unit/integration tests passed. No source or cached timing corrections.
 
 The real CLI reused the external Turbo cache for 60–105 seconds. FFprobe read 30 packets in each format. Programmatic checks found 30 cues in the excerpt (shortest 640 ms) and 174 across the video (shortest 600 ms), all ordered, non-overlapping, within range and at most two lines. Verified the source checksum. Inspected sample libass frames for crop and pad. Private previews and exports are under ignored tmp/stage5. Centre cropping cut off part of the speaker in the sampled frame. The full-source transcript differs from the previously reviewed standalone excerpt, including words near cuts. Cue timing follows the model and has not been independently aligned by ear. Phrase scoring is English-oriented. Stage 6 should integrate optional burning into both render layouts and verify audio sync and readability in motion.
+
+## 2026-12-26 — v0.2 Stage 6
+
+Added optional CLI --subtitles rendering with matching editable SRT files. Omit the flag for plain MP4s. All 28 tests passed, including crossing words at 120 seconds, exact decoded caption visibility on frames 5–12 at 10 fps after seeking in both layouts, and failed batch cleanup.
+
+Generated three real 30-second clips per layout on the configured drive using one cached Turbo transcript per job. All six decoded as 1080 × 1920 H.264/AAC, durations 30.00–30.03 seconds. Both sets of SRT files contained 16, 18 and 9 ordered cues inside the requested intervals. Audio cross-correlation of the first 29 seconds of each clip against its source interval peaked at zero lag at 8 kHz. Source SHA-256 unchanged. A final two-second CLI smoke export also decoded. Private paths, checks and stills remain in ignored tmp/stage6. Inspect exports manually before cleanup.
+
+Sampled frames confirmed visible captions. Pad preserved the speaker while centre cropping cut him off. Word-level agreement with speech remains dependent on the model and has not been reviewed by ear. Next expose subtitle controls and MP4 previews through Gradio in Stage 7.

@@ -22,6 +22,7 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=defaults.output_dir)
     parser.add_argument("--temp-dir", type=Path, default=defaults.temp_dir)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--subtitles", action="store_true", help="Burn captions into each MP4 and export matching SRT files.")
     mode.add_argument("--captions", action="store_true", help="Export SRT and ASS for one interval.")
     parser.add_argument("--start", type=float, default=0, help="Caption interval start in seconds.")
     mode.add_argument("--transcribe", action="store_true", help="Write transcript JSON to stdout instead of rendering clips.")
@@ -38,7 +39,8 @@ def main() -> None:
                       args.transcript_dir)
 
     try:
-        if args.transcribe or args.captions:
+        result = None
+        if args.transcribe or args.captions or args.subtitles:
             result = transcribe_video(
                 args.video, storage, model=args.model, device=args.device,
                 language=None if args.language == "auto" else args.language,
@@ -49,9 +51,11 @@ def main() -> None:
                 for path in export_captions(result, storage, args.start, args.duration):
                     print(path)
                 return
-            print(json.dumps(asdict(result), ensure_ascii=False, allow_nan=False, indent=2))
-            return
-        clips = generate_clips(args.video, storage, args.duration, args.count, args.layout)
+            if args.transcribe:
+                print(json.dumps(asdict(result), ensure_ascii=False, allow_nan=False, indent=2))
+                return
+        clips = generate_clips(args.video, storage, args.duration, args.count, args.layout,
+                               transcript=result)
     except (MediaError, RuntimeError, OSError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
     for clip in clips:

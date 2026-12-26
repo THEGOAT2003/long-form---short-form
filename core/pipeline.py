@@ -17,6 +17,7 @@ from engines.podcast.selection import evenly_spaced_starts
 
 def generate_clips(
     source: Path, storage: Storage, duration: float, count: int, layout: str,
+    *, transcript: Transcript | None = None,
 ) -> list[Path]:
     if layout not in LAYOUTS:
         raise ValueError(f"Unknown layout: {layout}")
@@ -34,16 +35,30 @@ def generate_clips(
     names = [f"clip-{index:03d}.mp4" for index in range(1, count + 1)]
 
     with TemporaryDirectory(prefix="ai-clipper-", dir=temp_dir) as work:
+        exports = []
         for start, name in zip(starts, names, strict=True):
-            render_clip(source, Path(work) / name, metadata, start, duration, layout)
+            video = Path(work) / name
+            exports.append(video)
+            if transcript is None:
+                render_clip(source, video, metadata, start, duration, layout)
+                continue
+
+            from editing.subtitles import generate_cues, to_ass, to_srt
+
+            cues = generate_cues(transcript, start, duration)
+            srt = video.with_suffix(".srt")
+            srt.write_text(to_srt(cues), encoding="utf-8")
+            exports.append(srt)
+            render_clip(source, video, metadata, start, duration, layout,
+                        ass=to_ass(cues) if cues else None)
 
         # Stage on the destination filesystem so publishing the batch is atomic
         # even when temporary storage and exports use different drives.
         with TemporaryDirectory(prefix=".ai-clipper-", dir=output_dir) as staging:
             batch = Path(staging) / "batch"
             batch.mkdir()
-            for name in names:
-                shutil.move(Path(work) / name, batch / name)
+            for artifact in exports:
+                shutil.move(artifact, batch / artifact.name)
             batch.rename(job)
 
     return [job / name for name in names]

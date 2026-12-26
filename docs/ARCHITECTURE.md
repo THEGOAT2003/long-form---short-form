@@ -44,3 +44,7 @@ The JSON record is authoritative. Each file is replaced atomically within its ow
 ## Stage 5 caption generation
 
 `editing/subtitles.py` groups overlapping source words for one interval, joining attached punctuation and split amounts before clipping. It scores alternative phrase breaks using punctuation, pauses, measured font width, short fragments and English word patterns. Up to seven tokens and two explicit lines per cue. The target minimum is 600 ms where adjacent speech and the clip boundary allow. Both serializers share integer centiseconds to prevent rounding disagreements. Only display timings are adjusted. The cached transcription stays intact.
+
+## Stage 6 video export
+
+The opt-in CLI passes one transcript to the shared clip job. Each selected interval generates one cue list for both the editable SRT and temporary ASS. Input seeking supplies the clip-relative video clock. FFmpeg applies libass after scaling and framing, using a private scratch working directory to keep paths out of filter syntax. Only MP4 and SRT files are staged for atomic batch publication. Plain jobs skip transcription and caption filters.

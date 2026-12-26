@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from core.config import Storage
+from core.transcript import Segment, Transcript, Word
 from core.pipeline import generate_clips
 from editing.media import MediaError
 from engines.podcast.selection import evenly_spaced_starts
@@ -88,3 +89,43 @@ class VideoTests(unittest.TestCase):
         self.assertEqual(list(self.storage.temp_dir.iterdir()), [])
         self.assertEqual(list(self.storage.output_dir.iterdir()), [])
         self.assertTrue(self.source.is_file())
+
+    def test_burn_in_matches_sidecar_after_seek_in_both_layouts(self):
+        # A black picture makes the decoded caption pixels measurable.
+        source = self.source.with_name("black screen.mp4")
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x180:r=10",
+            "-i", str(self.source), "-t", "6", "-c:v", "libx264", "-c:a", "copy", str(source),
+        ], check=True)
+        original = source.read_bytes()
+        # A single 2s clip from 6s starts at 2s.
+        words = [Word(" Café", 2.5, 3.3, .98)]
+        transcript = Transcript(source.name, 6, 1, "small", "cpu", "int8", 5, "fr", 1,
+                                "Café", [Segment(2.5, 3.3, " Café", words)])
+        for layout in ("crop", "pad"):
+            with self.subTest(layout=layout):
+                clip, = generate_clips(source, self.storage, 2, 1, layout, transcript=transcript)
+                srt = clip.with_suffix(".srt")
+                self.assertEqual(set(clip.parent.iterdir()), {clip, srt})
+                self.assertEqual(srt.read_text(), "1\n00:00:00,500 --> 00:00:01,300\nCafé\n\n")
+                raw = subprocess.check_output([
+                    "ffmpeg", "-v", "error", "-i", str(clip), "-vf",
+                    "crop=1080:300:0:1200,scale=216:60", "-pix_fmt", "gray",
+                    "-f", "rawvideo", "-",
+                ])
+                size = 216 * 60
+                visible = [i // size for i in range(0, len(raw), size)
+                           if max(raw[i:i + size]) > 120]
+                self.assertEqual(visible, list(range(5, 13)))
+        self.assertEqual(source.read_bytes(), original)
+        self.assertEqual(list(self.storage.temp_dir.iterdir()), [])
+
+    def test_captioned_batch_failure_leaves_no_partial_sidecars(self):
+        word = Word(" Hello", 0, 1, .9)
+        transcript = Transcript(self.source.name, 6, 1, "small", "cpu", "int8", 5,
+                                "en", 1, "Hello", [Segment(0, 1, " Hello", [word])])
+        with patch("core.pipeline.render_clip", side_effect=MediaError("failed")):
+            with self.assertRaises(MediaError):
+                generate_clips(self.source, self.storage, 2, 2, "pad", transcript=transcript)
+        self.assertEqual(list(self.storage.temp_dir.iterdir()), [])
+        self.assertEqual(list(self.storage.output_dir.iterdir()), [])

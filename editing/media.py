@@ -5,6 +5,7 @@ import math
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 WIDTH = 1080
 HEIGHT = 1920
@@ -24,9 +25,9 @@ class VideoMetadata:
     audio_index: int | None
 
 
-def run_media(command: list[str]) -> str:
+def run_media(command: list[str], *, cwd: Path | None = None) -> str:
     try:
-        result = subprocess.run(command, capture_output=True, text=True, check=True)
+        result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=True)
     except FileNotFoundError as error:
         raise MediaError(f"{command[0]} is required on PATH.") from error
     except subprocess.CalledProcessError as error:
@@ -68,7 +69,7 @@ def probe_video(source: Path) -> VideoMetadata:
 
 def render_clip(
     source: Path, destination: Path, metadata: VideoMetadata,
-    start: float, duration: float, layout: str,
+    start: float, duration: float, layout: str, *, ass: str | None = None,
 ) -> None:
     if layout == "crop":
         # Scale based on display aspect ratio, including non-square input pixels.
@@ -80,9 +81,14 @@ def render_clip(
     else:
         raise ValueError(f"Unknown layout: {layout}")
 
+    # A fixed scratch filename keeps user paths out of FFmpeg filter syntax.
+    # Input seeking already produces clip-relative timestamps.
+    if ass is not None:
+        frame += ",ass=captions.ass"
+
     command = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-n",
-        "-ss", f"{start:.6f}", "-i", str(source), "-t", f"{duration:.6f}",
+        "-ss", f"{start:.6f}", "-i", str(source.resolve()), "-t", f"{duration:.6f}",
         "-map", f"0:{metadata.video_index}",
     ]
     if metadata.audio_index is not None:
@@ -91,6 +97,11 @@ def render_clip(
         "-vf", f"{scale},setsar=1,{frame}", "-filter_threads", "2",
         "-c:v", "libx264", "-threads", "4", "-preset", "veryfast",
         "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-        "-map_metadata", "-1", "-map_chapters", "-1", str(destination),
+        "-map_metadata", "-1", "-map_chapters", "-1", str(destination.absolute()),
     ])
-    run_media(command)
+    if ass is None:
+        run_media(command)
+    else:
+        with TemporaryDirectory(dir=destination.parent) as scratch:
+            (Path(scratch) / "captions.ass").write_text(ass, encoding="utf-8")
+            run_media(command, cwd=Path(scratch))
