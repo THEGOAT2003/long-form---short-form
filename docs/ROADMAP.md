@@ -13,5 +13,17 @@
 ## Phase 1 verification
 
 1. Foundation checkpoint published to GitHub.
-2. WSL detected the RTX 4070 Laptop GPU and driver 610.78 on 2026-12-26. Verify runtime compatibility and inference in v0.2 Stage 2.
+2. WSL detected the RTX 4070 Laptop GPU and driver 610.78 on 2026-12-26. Stage 2 verified CUDA inference and a CPU baseline.
 3. External input, export and render scratch directories were configured and validated on a mounted WSL drive. The proof of concept uses CPU rendering.
+
+## v0.3 — Podcast candidate selection and ranking
+
+Proposed sequence after the v0.2 transcription and subtitle release
+
+1. Verify local Ollama access from WSL. Benchmark a small instruction model using a cached transcript. Measure latency and peak memory with sequential GPU workloads.
+2. Build transcript windows with stable word or segment IDs and enough context across boundaries. Keep the original timestamps.
+3. Generate candidates with a hook, complete thought and payoff. Ask for structured IDs and a short reason. Resolve IDs against the transcript and reject invalid ranges.
+4. Refine starts and endings around speech and pauses. Respect requested duration and source bounds. Avoid cutting a sentence just to fill the target.
+5. Rank for clarity, interest and standalone value. Remove overlapping ranges and repetitive ideas. Surface a shortfall if too few valid candidates remain.
+6. Offer intelligent and evenly spaced selection in CLI and Gradio. Reuse the renderer, optional subtitles and cache. Show candidate reasons for review.
+7. Compare both modes on the same recordings with identical count and duration settings. Record human preferences, boundary issues, latency and resource use. Keep the two-hour, three-of-five publishability target for v1.0.

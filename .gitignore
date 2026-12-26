@@ -51,6 +51,7 @@ __pycache__/
 *.[mM][4][aA]
 *.[fF][lL][aA][cC]
 *.srt
+*.ass
 *.vtt
 *.gguf
 *.safetensors
