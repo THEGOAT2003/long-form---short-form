@@ -169,6 +169,8 @@ def to_srt(cues: list[Cue]) -> str:
                    for i, c in enumerate(cues, 1))
 
 
+STYLES = {"classic": "&H00FFFFFF", "yellow": "&H0000D7FF"}
+
 HEADER = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -178,15 +180,17 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Caption,DejaVu Sans,68,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,5,0,2,80,80,480,1
+Style: Caption,DejaVu Sans,68,{colour},&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,5,0,2,80,80,480,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 
-def to_ass(cues: list[Cue]) -> str:
-    lines = [HEADER]
+def to_ass(cues: list[Cue], style: str = "classic") -> str:
+    if style not in STYLES:
+        raise ValueError(f"Unknown subtitle style: {style}")
+    lines = [HEADER.format(colour=STYLES[style])]
     font = ImageFont.truetype("DejaVuSans-Bold.ttf", 68)
     for cue in cues:
         text = cue.text.replace("\\", "\\\u2060").replace("{", r"\{").replace("}", r"\}")

@@ -48,3 +48,7 @@ The JSON record is authoritative. Each file is replaced atomically within its ow
 ## Stage 6 video export
 
 The opt-in CLI passes one transcript to the shared clip job. Each selected interval generates one cue list for both the editable SRT and temporary ASS. Input seeking supplies the clip-relative video clock. FFmpeg applies libass after scaling and framing, using a private scratch working directory to keep paths out of filter syntax. Only MP4 and SRT files are staged for atomic batch publication. Plain jobs skip transcription and caption filters.
+
+## Stage 7 interface
+
+CLI and Gradio supply the same optional SubtitleOptions to generate_clips. Clip ranges are validated before transcript lookup. The plain path skips inference and subtitle imports. The UI queues one generation job at a time, reports transcription stages and rendering counts, and returns a gallery, optional SRT downloads and a job log. Gradio API clients using the generate endpoint should expect these three outputs.

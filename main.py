@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from core.config import Storage
-from core.pipeline import generate_clips, transcribe_video, export_captions
+from core.pipeline import SubtitleOptions, generate_clips, transcribe_video, export_captions
 from editing.media import LAYOUTS, MediaError
 
 
@@ -26,6 +26,8 @@ def main() -> None:
     mode.add_argument("--captions", action="store_true", help="Export SRT and ASS for one interval.")
     parser.add_argument("--start", type=float, default=0, help="Caption interval start in seconds.")
     mode.add_argument("--transcribe", action="store_true", help="Write transcript JSON to stdout instead of rendering clips.")
+    parser.add_argument("--subtitle-style", choices=("classic", "yellow"), default="classic")
+    parser.add_argument("--no-srt", action="store_true", help="Burn subtitles without exporting separate SRT files.")
     parser.add_argument("--model", choices=("small", "turbo"), default="turbo")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--language", default="auto", help="Whisper language code or auto")
@@ -38,24 +40,34 @@ def main() -> None:
     storage = Storage(args.input_dir, args.output_dir, args.temp_dir, args.model_dir,
                       args.transcript_dir)
 
+    if args.no_srt and not args.subtitles:
+        parser.error("--no-srt requires --subtitles")
+
+    def report(message: str):
+        print(message, file=sys.stderr, flush=True)
+
+    settings = dict(
+        model=args.model, device=args.device,
+        language=None if args.language == "auto" else args.language,
+        cache=not args.no_cache, refresh=args.refresh_transcript,
+    )
     try:
-        result = None
-        if args.transcribe or args.captions or args.subtitles:
-            result = transcribe_video(
-                args.video, storage, model=args.model, device=args.device,
-                language=None if args.language == "auto" else args.language,
-                cache=not args.no_cache, refresh=args.refresh_transcript,
-                progress=lambda message: print(message, file=sys.stderr, flush=True),
-            )
+        if args.transcribe or args.captions:
+            result = transcribe_video(args.video, storage, progress=report, **settings)
             if args.captions:
-                for path in export_captions(result, storage, args.start, args.duration):
+                for path in export_captions(result, storage, args.start, args.duration,
+                                            args.subtitle_style):
                     print(path)
-                return
-            if args.transcribe:
+            else:
                 print(json.dumps(asdict(result), ensure_ascii=False, allow_nan=False, indent=2))
-                return
-        clips = generate_clips(args.video, storage, args.duration, args.count, args.layout,
-                               transcript=result)
+            return
+        options = SubtitleOptions(**settings, style=args.subtitle_style,
+                                  export_srt=not args.no_srt) if args.subtitles else None
+        clips = generate_clips(
+            args.video, storage, args.duration, args.count, args.layout,
+            subtitles=options, progress=report,
+            rendering=lambda i, total: report(f"Rendering clip {i} of {total}"),
+        )
     except (MediaError, RuntimeError, OSError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
     for clip in clips:

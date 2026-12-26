@@ -1,6 +1,7 @@
 """Coordinate one local video-to-clips job."""
 
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Callable
@@ -15,9 +16,22 @@ from editing.media import LAYOUTS, probe_video, render_clip
 from engines.podcast.selection import evenly_spaced_starts
 
 
+@dataclass(frozen=True)
+class SubtitleOptions:
+    model: str = "turbo"
+    language: str | None = None
+    device: str = "auto"
+    cache: bool = True
+    refresh: bool = False
+    style: str = "classic"
+    export_srt: bool = True
+
+
 def generate_clips(
     source: Path, storage: Storage, duration: float, count: int, layout: str,
-    *, transcript: Transcript | None = None,
+    *, transcript: Transcript | None = None, subtitles: SubtitleOptions | None = None,
+    progress: Callable[[str], None] = lambda message: None,
+    rendering: Callable[[int, int], None] = lambda index, total: None,
 ) -> list[Path]:
     if layout not in LAYOUTS:
         raise ValueError(f"Unknown layout: {layout}")
@@ -27,6 +41,12 @@ def generate_clips(
 
     metadata = probe_video(source)
     starts = evenly_spaced_starts(metadata.duration, duration, count)
+    if subtitles is not None and transcript is None:
+        transcript = transcribe_video(
+            source, storage, model=subtitles.model, device=subtitles.device,
+            language=subtitles.language, cache=subtitles.cache, refresh=subtitles.refresh,
+            progress=progress,
+        )
     output_dir = storage.output_dir.resolve()
     temp_dir = storage.temp_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -36,7 +56,8 @@ def generate_clips(
 
     with TemporaryDirectory(prefix="ai-clipper-", dir=temp_dir) as work:
         exports = []
-        for start, name in zip(starts, names, strict=True):
+        for index, (start, name) in enumerate(zip(starts, names, strict=True), 1):
+            rendering(index, count)
             video = Path(work) / name
             exports.append(video)
             if transcript is None:
@@ -46,11 +67,13 @@ def generate_clips(
             from editing.subtitles import generate_cues, to_ass, to_srt
 
             cues = generate_cues(transcript, start, duration)
-            srt = video.with_suffix(".srt")
-            srt.write_text(to_srt(cues), encoding="utf-8")
-            exports.append(srt)
+            if subtitles is None or subtitles.export_srt:
+                srt = video.with_suffix(".srt")
+                srt.write_text(to_srt(cues), encoding="utf-8")
+                exports.append(srt)
+            style = subtitles.style if subtitles else "classic"
             render_clip(source, video, metadata, start, duration, layout,
-                        ass=to_ass(cues) if cues else None)
+                        ass=to_ass(cues, style) if cues else None)
 
         # Stage on the destination filesystem so publishing the batch is atomic
         # even when temporary storage and exports use different drives.
@@ -61,6 +84,7 @@ def generate_clips(
                 shutil.move(artifact, batch / artifact.name)
             batch.rename(job)
 
+    progress(f"Exported {count} clip(s) to {job}")
     return [job / name for name in names]
 
 
@@ -107,7 +131,7 @@ def transcribe_video(source: Path, storage: Storage, *, model: str = "turbo",
 
 
 def export_captions(transcript: Transcript, storage: Storage, start: float,
-                    duration: float) -> tuple[Path, Path]:
+                    duration: float, style: str = "classic") -> tuple[Path, Path]:
     from editing.subtitles import generate_cues, to_ass, to_srt
 
     cues = generate_cues(transcript, start, duration)
@@ -120,6 +144,6 @@ def export_captions(transcript: Transcript, storage: Storage, start: float,
         batch = Path(staging) / "batch"
         batch.mkdir()
         (batch / "captions.srt").write_text(to_srt(cues), encoding="utf-8")
-        (batch / "captions.ass").write_text(to_ass(cues), encoding="utf-8")
+        (batch / "captions.ass").write_text(to_ass(cues, style), encoding="utf-8")
         batch.rename(job)
     return job / "captions.srt", job / "captions.ass"

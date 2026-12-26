@@ -21,6 +21,18 @@ Use Python 3.12 and FFmpeg with FFprobe, libx264, and AAC. Put a video in `input
 
 Open [the local app](http://127.0.0.1:7860). Upload a video or enter a local path, set the count, duration and layout, and click **Generate clips**. Use the local-path field for large files to avoid an extra upload copy. Open a clip in the gallery to preview it. Generated files are saved with numbered filenames in a unique batch under the export directory.
 
+### Subtitle controls
+
+For GPU jobs load the WSL library paths described under transcription before starting the app. **Generate subtitles** is off by default. Turn it on to choose the language, model and processing device. Auto-detect, Large-v3-turbo and automatic device selection are the defaults. Auto can fall back to CPU. GPU (CUDA) requires working CUDA libraries on a cache miss.
+
+Leave **Reuse saved transcript** checked for normal jobs. Uncheck it to regenerate and replace that transcript variant. Classic keeps the existing white captions. Yellow changes the text colour with the same outline. Disabling **Export SRT files** leaves burned-in captions in the MP4 and suppresses separate clip SRT downloads. The full-recording cache is independent. Check the processing log for cache use, fallback and the output folder. Generation jobs run one at a time.
+
+The corresponding CLI options are `--subtitle-style classic` or `--subtitle-style yellow`, `--no-srt` with `--subtitles`, and `--refresh-transcript` to skip reuse. Progress goes to stderr, leaving stdout available for file paths or JSON.
+
+```bash
+.venv/bin/python main.py episode.mp4 --count 3 --duration 30 --layout crop --subtitles --model small --language auto --device auto
+```
+
 ## Storage
 
 | Environment variable | Default | CLI override |
@@ -177,6 +189,6 @@ Use the transcription setup above and FFmpeg with the libass `ass` filter. In th
 .venv/bin/python main.py episode.mp4 --subtitles --count 3 --duration 30 --layout pad
 ```
 
-The CLI transcribes or reuses the recording once for the batch. Each MP4 has permanent captions and an editable UTF-8 SRT with the same base name. A speech-free interval yields an empty SRT and no visible text. The command prints MP4 paths. Choose `--layout crop` for centre cropping or omit `--subtitles` for the original MP4-only workflow. The Gradio interface still generates plain clips.
+The CLI transcribes or reuses the recording once for the batch. Each MP4 has permanent captions and an editable UTF-8 SRT with the same base name. A speech-free interval yields an empty SRT and no visible text. The command prints MP4 paths. Choose `--layout crop` for centre cropping or omit `--subtitles` for the original MP4-only workflow. The Gradio interface offers the same option through **Generate subtitles**.
 
 Editing the SRT cannot change pixels already encoded into the MP4. Disable automatic external subtitle loading in your player if text appears twice. Use `--captions` separately to export styled ASS and SRT for a specific interval.
