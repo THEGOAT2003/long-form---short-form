@@ -26,14 +26,20 @@ def main() -> None:
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--language", default="auto", help="Whisper language code or auto")
     parser.add_argument("--model-dir", type=Path, default=defaults.model_dir)
+    parser.add_argument("--transcript-dir", type=Path, default=defaults.transcript_dir)
+    cache = parser.add_mutually_exclusive_group()
+    cache.add_argument("--refresh-transcript", action="store_true", help="Replace this cached variant after success.")
+    cache.add_argument("--no-cache", action="store_true", help="Skip transcript cache reads and writes.")
     args = parser.parse_args()
-    storage = Storage(args.input_dir, args.output_dir, args.temp_dir, args.model_dir)
+    storage = Storage(args.input_dir, args.output_dir, args.temp_dir, args.model_dir,
+                      args.transcript_dir)
 
     try:
         if args.transcribe:
             result = transcribe_video(
                 args.video, storage, model=args.model, device=args.device,
                 language=None if args.language == "auto" else args.language,
+                cache=not args.no_cache, refresh=args.refresh_transcript,
                 progress=lambda message: print(message, file=sys.stderr, flush=True),
             )
             print(json.dumps(asdict(result), ensure_ascii=False, allow_nan=False, indent=2))

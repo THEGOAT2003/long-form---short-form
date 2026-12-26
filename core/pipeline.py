@@ -7,8 +7,9 @@ from typing import Callable
 from uuid import uuid4
 
 from analyzers.audio import extract_audio
-from analyzers.transcription import transcribe_audio
+from analyzers.transcription import BEAM_SIZE, transcribe_audio
 from core.transcript import Transcript
+from storage.transcripts import CacheEntry
 from core.config import Storage
 from editing.media import LAYOUTS, probe_video, render_clip
 from engines.podcast.selection import evenly_spaced_starts
@@ -50,6 +51,7 @@ def generate_clips(
 
 def transcribe_video(source: Path, storage: Storage, *, model: str = "turbo",
                      device: str = "auto", language: str | None = None,
+                     cache: bool = True, refresh: bool = False,
                      progress: Callable[[str], None] = lambda message: None) -> Transcript:
     if model not in ("small", "turbo"):
         raise ValueError(f"Unknown model: {model}")
@@ -59,6 +61,19 @@ def transcribe_video(source: Path, storage: Storage, *, model: str = "turbo",
     metadata = probe_video(source)
     if metadata.audio_index is None:
         raise ValueError("The source has no audio track to transcribe.")
+    entry = None
+    if cache:
+        progress("Checking transcript cache")
+        entry = CacheEntry.identify(
+            storage.transcript_dir, source, audio_index=metadata.audio_index,
+            model_dir=storage.model_dir / model, device=device, language=language,
+            beam_size=BEAM_SIZE,
+        )
+        if not refresh:
+            cached = entry.load()
+            if cached is not None:
+                progress(f"Reusing transcript from {entry.path}")
+                return cached
     storage.temp_dir.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="ai-clipper-", dir=storage.temp_dir) as work:
         audio = Path(work) / "speech.wav"
@@ -69,5 +84,8 @@ def transcribe_video(source: Path, storage: Storage, *, model: str = "turbo",
             audio_index=metadata.audio_index, model_dir=storage.model_dir / model,
             language=language, device=device, progress=progress,
         )
+        if entry is not None:
+            entry.save(result)
+            progress(f"Saved transcript to {entry.path}")
         progress(f"Finished with {len(result.segments)} segments")
         return result

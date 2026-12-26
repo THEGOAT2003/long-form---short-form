@@ -11,6 +11,7 @@ class Storage:
     output_dir: Path
     temp_dir: Path
     model_dir: Path = Path("models")
+    transcript_dir: Path = Path("transcripts")
 
     @classmethod
     def from_environment(cls) -> "Storage":
@@ -19,6 +20,7 @@ class Storage:
             Path(os.environ.get("AI_CLIPPER_OUTPUT_DIR", "exports")).expanduser(),
             Path(os.environ.get("AI_CLIPPER_TEMP_DIR", "tmp")).expanduser(),
             Path(os.environ.get("AI_CLIPPER_MODEL_DIR", "models")).expanduser(),
+            Path(os.environ.get("AI_CLIPPER_TRANSCRIPT_DIR", "transcripts")).expanduser(),
         )
 
     def resolve_source(self, source: Path) -> Path:

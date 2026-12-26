@@ -112,7 +112,7 @@ export HF_HUB_OFFLINE=1
 
 For device-wide memory sampling run `nvidia-smi --query-gpu=memory.used --format=csv -lms 50` in another WSL terminal and stop with Ctrl+C. RTF is inference seconds divided by audio seconds. Peak RSS measures process RAM.
 
-## Transcribe a podcast (Stage 3)
+## Transcribe a podcast
 
 Install the optional transcription requirements from the benchmark section. The CLI uses local files only. Place the Small model in `models/small` or install the default Large-v3-turbo weights once in `models/turbo` using this WSL command.
 
@@ -144,4 +144,15 @@ The shell replaces the redirected file on each run. Choose a fresh private desti
 - `--language en` specifies English. The default is automatic detection.
 - `--device auto` tries CUDA FP16 and retries on CPU INT8 after a CUDA runtime or library error. Use `--device cuda` to require GPU execution or `--device cpu` to skip CUDA.
 - Extraction uses a temporary 16 kHz mono WAV in the configured scratch directory. Allow about 115 MB per hour for this file. The job cleans it up on normal completion or exceptions.
-- Without `--transcribe`, the existing clip generator remains available. Transcription does not render clips or cache results.
+- Without `--transcribe`, the existing clip generator remains available. Transcription runs separately from clip rendering and caches results by default.
+
+## Transcript reuse
+
+Source the ignored local profile in each shell. Set `AI_CLIPPER_TRANSCRIPT_DIR` to a dedicated private folder on the mounted drive, or use `--transcript-dir`. The default is the ignored `transcripts/` directory. Keep this folder outside served export directories.
+
+Repeat the same `--transcribe` command to reuse a result. Look for “Reusing transcript” on stderr. The CLI still probes and hashes the entire source, so drive speed and recording size affect lookup time. A hit skips audio extraction and model loading. Clip count, length and layout do not affect reuse.
+
+- `--refresh-transcript` runs recognition again and replaces the matching variant on success.
+- `--no-cache` bypasses both reads and writes.
+- Under each recording hash and settings hash, `transcript.json` holds the cache key, checksum and transcript. Standard output remains the plain transcript. `transcript.srt` uses the full recording's raw segment boundaries. Copy files elsewhere before editing. The cache regenerates altered SRT files and rebuilds damaged JSON.
+- Variants persist until manually removed. Use a dedicated cache directory and review old variants with the app stopped. Keep original media separate.

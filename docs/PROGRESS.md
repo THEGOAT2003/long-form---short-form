@@ -87,3 +87,11 @@ Two full CLI runs per model on the same podcast (305.54 s video stream, 305.62 s
 | Large-v3-turbo | 12.56 s | 1872 MiB | 1311 → 3814 MiB | 53 |
 
 Verified original SHA-256 unchanged and parsed both JSON results. Private results and benchmark fixtures are under ignored tmp/stage3 for manual review. The CLI writes JSON to stdout and cleans up its own temporary WAV. No long-form performance claim. Next implement Stage 4 storage and reuse keyed by source, track, model and settings. Confirm any new permanent storage location first.
+
+## 2026-12-26 — v0.2 Stage 4
+
+Verified the configured E: mount, added the sibling transcripts directory to the ignored profile and retained models on WSL. Implemented file-based JSON reuse and a plain full-recording SRT per variant. Use the README transcription command with the profile loaded. Private CLI comparisons remain under ignored tmp/stage4. No automatic eviction.
+
+The real Turbo CLI job took 18.62 s on a miss, 3.45 s on repeat and 0.26 s with different clip settings. Subsequent reuse including initial SRT creation took 8.66 s and a further hit 0.32 s. Output JSON matched byte for byte, FFprobe counted 63 SubRip packets and the original source checksum remained unchanged. Lookup still reads the full input, so large HDD files may be slower. All 16 tests passed, including variant invalidation, damaged records, failed replacement, changed input, cache controls and SRT regeneration.
+
+Stage 5 starts with clip-relative cue grouping and readability using the saved transcript. Keep model times intact and defer timing correction until an issue is reported.

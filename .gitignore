@@ -83,3 +83,5 @@ __pycache__/
 *.[wW][mM][vV]
 *.[fF][lL][vV]
 *.tflite
+
+/transcripts/

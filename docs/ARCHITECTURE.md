@@ -33,4 +33,10 @@ Keep code and Python dependencies on the native WSL filesystem. Make source, wor
 
 ## Stage 3 implementation
 
-The transcription CLI calls `core.pipeline.transcribe_video` independently of podcast selection. FFprobe chooses the same audio track as rendering. `analyzers/audio.py` prepares a job-scoped WAV with FFmpeg using the source timeline. `analyzers/transcription.py` loads a local model on demand and fully consumes the segment iterator before returning a `core/transcript.py` result. Automatic fallback restarts recognition from the beginning so partial GPU results cannot be duplicated. CLI progress uses stderr and the JSON result uses stdout. Model tokens and times remain unchanged. Persistence and reuse belong to Stage 4.
+The transcription CLI calls `core.pipeline.transcribe_video` independently of podcast selection. FFprobe chooses the same audio track as rendering. `analyzers/audio.py` prepares a job-scoped WAV with FFmpeg using the source timeline. `analyzers/transcription.py` loads a local model on demand and fully consumes the segment iterator before returning a `core/transcript.py` result. Automatic fallback restarts recognition from the beginning so partial GPU results cannot be duplicated. CLI progress uses stderr and the JSON result uses stdout. Model tokens and times remain unchanged. Stage 4 adds persistence around this job.
+
+## Stage 4 transcript cache
+
+After probing, the shared job keys a variant by source SHA-256, audio index, model name and file metadata (inode, size and nanosecond mtime), requested language and device, beam size, word timestamps, inference package versions and format/pipeline revisions. Bump the pipeline revision when extraction or decoding defaults change. Replace a model with identical metadata only with a forced refresh. Automatic device selection can reuse an earlier CPU fallback. Request CUDA explicitly to isolate GPU results.
+
+The JSON record is authoritative. Each file is replaced atomically within its own directory. A missing or stale derived SRT is rebuilt on reuse. Input signatures are rechecked before JSON publication. Simultaneous misses may duplicate work. No database or eviction process is required.
