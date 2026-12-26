@@ -156,3 +156,15 @@ Repeat the same `--transcribe` command to reuse a result. Look for “Reusing tr
 - `--no-cache` bypasses both reads and writes.
 - Under each recording hash and settings hash, `transcript.json` holds the cache key, checksum and transcript. Standard output remains the plain transcript. `transcript.srt` uses the full recording's raw segment boundaries. Copy files elsewhere before editing. The cache regenerates altered SRT files and rebuilds damaged JSON.
 - Variants persist until manually removed. Use a dedicated cache directory and review old variants with the app stopped. Keep original media separate.
+
+## Short-form captions (Stage 5)
+
+Use the same WSL profile and local model setup as transcription. For the 45 seconds starting one minute into the source, run
+
+```bash
+.venv/bin/python main.py episode.mp4 --captions --start 60 --duration 45
+```
+
+The command reuses the full-source transcript when available. It writes UTF-8 `captions.srt` and `captions.ass` together in a fresh batch in the configured export directory. Use these with the matching clip starting at zero. The full-recording cache SRT remains separate. No MP4 is generated in this mode.
+
+Use seconds for both arguments. Defaults are start 0 and duration 30. A range outside the recording or with no recognized speech produces an error. ASS targets 1080 × 1920 with bold white DejaVu Sans, a black outline and a lower-centred position. Install the project requirements and ensure DejaVu Sans Bold is available to Pillow and libass. SRT appearance depends on the player.

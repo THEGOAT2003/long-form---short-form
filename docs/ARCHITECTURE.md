@@ -40,3 +40,7 @@ The transcription CLI calls `core.pipeline.transcribe_video` independently of po
 After probing, the shared job keys a variant by source SHA-256, audio index, model name and file metadata (inode, size and nanosecond mtime), requested language and device, beam size, word timestamps, inference package versions and format/pipeline revisions. Bump the pipeline revision when extraction or decoding defaults change. Replace a model with identical metadata only with a forced refresh. Automatic device selection can reuse an earlier CPU fallback. Request CUDA explicitly to isolate GPU results.
 
 The JSON record is authoritative. Each file is replaced atomically within its own directory. A missing or stale derived SRT is rebuilt on reuse. Input signatures are rechecked before JSON publication. Simultaneous misses may duplicate work. No database or eviction process is required.
+
+## Stage 5 caption generation
+
+`editing/subtitles.py` groups overlapping source words for one interval, joining attached punctuation and split amounts before clipping. It scores alternative phrase breaks using punctuation, pauses, measured font width, short fragments and English word patterns. Up to seven tokens and two explicit lines per cue. The target minimum is 600 ms where adjacent speech and the clip boundary allow. Both serializers share integer centiseconds to prevent rounding disagreements. Only display timings are adjusted. The cached transcription stays intact.

@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from core.config import Storage
-from core.pipeline import generate_clips, transcribe_video
+from core.pipeline import generate_clips, transcribe_video, export_captions
 from editing.media import LAYOUTS, MediaError
 
 
@@ -21,7 +21,10 @@ def main() -> None:
     parser.add_argument("--input-dir", type=Path, default=defaults.input_dir)
     parser.add_argument("--output-dir", type=Path, default=defaults.output_dir)
     parser.add_argument("--temp-dir", type=Path, default=defaults.temp_dir)
-    parser.add_argument("--transcribe", action="store_true", help="Write transcript JSON to stdout instead of rendering clips.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--captions", action="store_true", help="Export SRT and ASS for one interval.")
+    parser.add_argument("--start", type=float, default=0, help="Caption interval start in seconds.")
+    mode.add_argument("--transcribe", action="store_true", help="Write transcript JSON to stdout instead of rendering clips.")
     parser.add_argument("--model", choices=("small", "turbo"), default="turbo")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--language", default="auto", help="Whisper language code or auto")
@@ -35,13 +38,17 @@ def main() -> None:
                       args.transcript_dir)
 
     try:
-        if args.transcribe:
+        if args.transcribe or args.captions:
             result = transcribe_video(
                 args.video, storage, model=args.model, device=args.device,
                 language=None if args.language == "auto" else args.language,
                 cache=not args.no_cache, refresh=args.refresh_transcript,
                 progress=lambda message: print(message, file=sys.stderr, flush=True),
             )
+            if args.captions:
+                for path in export_captions(result, storage, args.start, args.duration):
+                    print(path)
+                return
             print(json.dumps(asdict(result), ensure_ascii=False, allow_nan=False, indent=2))
             return
         clips = generate_clips(args.video, storage, args.duration, args.count, args.layout)

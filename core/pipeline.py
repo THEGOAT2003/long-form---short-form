@@ -89,3 +89,22 @@ def transcribe_video(source: Path, storage: Storage, *, model: str = "turbo",
             progress(f"Saved transcript to {entry.path}")
         progress(f"Finished with {len(result.segments)} segments")
         return result
+
+
+def export_captions(transcript: Transcript, storage: Storage, start: float,
+                    duration: float) -> tuple[Path, Path]:
+    from editing.subtitles import generate_cues, to_ass, to_srt
+
+    cues = generate_cues(transcript, start, duration)
+    if not cues:
+        raise ValueError("No speech found in the selected interval.")
+    output = storage.output_dir.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    job = output / f"captions-{uuid4().hex}"
+    with TemporaryDirectory(prefix=".ai-clipper-", dir=output) as staging:
+        batch = Path(staging) / "batch"
+        batch.mkdir()
+        (batch / "captions.srt").write_text(to_srt(cues), encoding="utf-8")
+        (batch / "captions.ass").write_text(to_ass(cues), encoding="utf-8")
+        batch.rename(job)
+    return job / "captions.srt", job / "captions.ass"

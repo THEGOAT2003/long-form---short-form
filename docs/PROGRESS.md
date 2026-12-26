@@ -95,3 +95,9 @@ Verified the configured E: mount, added the sibling transcripts directory to the
 The real Turbo CLI job took 18.62 s on a miss, 3.45 s on repeat and 0.26 s with different clip settings. Subsequent reuse including initial SRT creation took 8.66 s and a further hit 0.32 s. Output JSON matched byte for byte, FFprobe counted 63 SubRip packets and the original source checksum remained unchanged. Lookup still reads the full input, so large HDD files may be slower. All 16 tests passed, including variant invalidation, damaged records, failed replacement, changed input, cache controls and SRT regeneration.
 
 Stage 5 starts with clip-relative cue grouping and readability using the saved transcript. Keep model times intact and defer timing correction until an issue is reported.
+
+## 2026-12-26 — v0.2 Stage 5
+
+Added paired clip-relative SRT and styled ASS export through --captions. Pinned the already installed Pillow 13.0.0 for DejaVu Sans Bold text measurement. Pip check and 25 unit/integration tests passed. No source or cached timing corrections.
+
+The real CLI reused the external Turbo cache for 60–105 seconds. FFprobe read 30 packets in each format. Programmatic checks found 30 cues in the excerpt (shortest 640 ms) and 174 across the video (shortest 600 ms), all ordered, non-overlapping, within range and at most two lines. Verified the source checksum. Inspected sample libass frames for crop and pad. Private previews and exports are under ignored tmp/stage5. Centre cropping cut off part of the speaker in the sampled frame. The full-source transcript differs from the previously reviewed standalone excerpt, including words near cuts. Cue timing follows the model and has not been independently aligned by ear. Phrase scoring is English-oriented. Stage 6 should integrate optional burning into both render layouts and verify audio sync and readability in motion.
