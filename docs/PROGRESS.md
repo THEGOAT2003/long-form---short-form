@@ -57,3 +57,18 @@ Fast-forwarded GitHub main to the validated v0.1 commit `5dc71c7` and branched `
 - Normal WSL reported an NVIDIA GeForce RTX 4070 Laptop GPU with 8,188 MiB and Windows driver 610.78. The sandbox blocks NVML and presents the external drive as read-only. Use normal WSL for hardware and mount checks.
 - E: was mounted read/write in WSL. The ignored profile's input, output, scratch and Linux preview cache directories passed permission checks. FFprobe read the 305.621-second H.264/AAC podcast. No external write test this session.
 - Stage 2 starts with Python wheel, driver, CUDA runtime, cuBLAS and cuDNN compatibility checks before installation. WSL exposes libcuda. Faster-Whisper and CTranslate2 are absent from the virtual environment. GPU inference remains unverified. Compare CPU and GPU transcription sequentially on the same short excerpt, recording timing, accuracy, timestamp alignment and peak VRAM.
+
+## 2026-12-26 — v0.2 Stage 2
+
+Verified CPU and CUDA inference in normal WSL with multilingual small (model hash checked). Installed optional Python 3.12 wheels in .venv only. The driver was already available. CUDA runtime, cuBLAS and cuDNN were absent from the linker cache and are now loaded from the virtual environment as described in README. PyAV 19.1 rejected Faster-Whisper's metadata_errors argument despite passing dependency checks. PyAV 16.0.1 resolved it. Pip check and all four existing tests passed.
+
+Sequential fresh processes on the same English sample (01:00–01:45, 16 kHz mono, beam 5, word timestamps, eight CPU threads). Results from scripts/benchmark_transcription.py follow.
+
+| Device | Load | Inference | RTF | Peak RSS MiB | Device VRAM start → sampled peak MiB |
+| --- | --- | --- | --- | --- | --- |
+| CPU INT8/FP32 | 0.562 s | 5.934 s | 0.1319 | 754.3 | 1118 → 1257 |
+| CUDA FP16 | 0.509 s | 1.861 s | 0.0413 | 892.4 | 1257 → 2209 |
+
+VRAM includes other apps at 50 ms sampling. Initial diagnostic runs took 6.282 s CPU and 1.681 s GPU. Both detected English. SequenceMatcher aligned 144 normalized words (148 CPU, 147 GPU), 97.6% similarity after lowercasing and stripping non-alphanumeric characters. Median matched start difference was zero, 95th percentile 20 ms, maximum 360 ms. Seven FFmpeg silence ends (-35 dB, minimum 300 ms) were up to 503 ms from the nearest predicted onset. Pauses are approximate landmarks. No independent reference transcript or timed labels were available for absolute accuracy or word error rate.
+
+Stage 3 should handle the zero-duration word at excerpt time 13.10 s on both devices, check phrase boundaries against speech and validate a full episode sample. Keep GPU jobs sequential pending longer tests. Private audio, diagnostic transcripts, logs and samples remain under ignored tmp/stage2 for local review. Model files remain in ignored models/small. Preserve original media.

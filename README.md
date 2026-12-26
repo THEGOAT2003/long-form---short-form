@@ -83,3 +83,31 @@ Tests generate their own audiovisual fixture, exercise the CLI in both layouts, 
 - [Roadmap](docs/ROADMAP.md)
 - [Progress and environment findings](docs/PROGRESS.md)
 - [Development instructions](AGENTS.md)
+
+## Local transcription benchmark (Ubuntu WSL, Python 3.12)
+
+The benchmark is separate from the clip generator. Install the optional packages in the project environment. Download the multilingual small model once. Use a private 45-second speech sample in mono PCM WAV format. Run from the repository root in normal WSL with GPU access.
+
+```bash
+.venv/bin/python -m pip install -r requirements-transcription.txt
+.venv/bin/python -m pip check
+mkdir -p models/small tmp/stage2
+for file in config.json tokenizer.json vocabulary.txt model.bin; do
+  curl -fL "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/$file" -o "models/small/$file" || break
+done
+echo '3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671  models/small/model.bin' | sha256sum -c -
+```
+
+After the checksum passes, reuse the existing sample or create it once with
+`ffmpeg -n -ss 60 -i episode.mp4 -t 45 -map 0:a:0 -ar 16000 -ac 1 tmp/stage2/sample.wav`.
+Replace the input filename with your podcast path. Set the library path in each benchmark shell before starting Python.
+
+```bash
+nv="$PWD/.venv/lib/python3.12/site-packages/nvidia"
+export LD_LIBRARY_PATH="$nv/cuda_runtime/lib:$nv/cublas/lib:$nv/cudnn/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export HF_HUB_OFFLINE=1
+.venv/bin/python scripts/benchmark_transcription.py tmp/stage2/sample.wav cpu
+.venv/bin/python scripts/benchmark_transcription.py tmp/stage2/sample.wav cuda
+```
+
+For device-wide memory sampling run `nvidia-smi --query-gpu=memory.used --format=csv -lms 50` in another WSL terminal and stop with Ctrl+C. RTF is inference seconds divided by audio seconds. Peak RSS measures process RAM.
